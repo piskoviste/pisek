@@ -422,7 +422,7 @@ class Java(BuildStrategy):
         self._check_tool("javac")
         self._check_tool("/bin/sh")
 
-        entry_class = self._get_entrypoint(".java").rstrip(".java")
+        entry_class = self._get_entrypoint(".java").removesuffix(".java")
         arguments = (
             ["javac", "-d", self.target] + self._build_section.comp_args + self.sources
         )
