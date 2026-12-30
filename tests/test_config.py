@@ -4,10 +4,43 @@ fixture of a task and then break it in various small ways to see whether
 pisek catches the problem.
 """
 
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
+from pisek.config.task_config import BuildSection, load_config
+from pisek.user_errors import TaskConfigError
 from tests.util import modify_config
 from tests.test_cms import TestSumCMS
+
+
+class TestRunSubdir(unittest.TestCase):
+    def load_build(self, options: str) -> BuildSection:
+        with TemporaryDirectory() as task_dir:
+            Path(task_dir, "config").write_text(
+                "[task]\nversion=v3\n"
+                "[tests]\nin_gen=\nout_check=diff\n"
+                "[solution_solve]\nprimary=yes\n"
+                f"[run_solution]\n{options}\n"
+            )
+            return load_config(task_dir, None, "config").solutions["solve"].run.build
+
+    def test_auto_build(self) -> None:
+        for options, expected in (
+            ("", "solve"),
+            ("subdir=", "solve"),
+            ("subdir=.", "solve"),
+            ("subdir=solutions", "solutions/solve"),
+        ):
+            with self.subTest(options=options):
+                build = self.load_build(options)
+                self.assertEqual(build.program_name, expected)
+                self.assertEqual(build.section_name, f"build_solution:{expected}")
+                self.assertEqual([source.path for source in build.sources], [expected])
+
+    def test_invalid_explicit_build(self) -> None:
+        with self.assertRaisesRegex(TaskConfigError, "Program name must start"):
+            self.load_build("subdir=.\nbuild=solution:./solve")
 
 
 class TestMissingTest(TestSumCMS):
