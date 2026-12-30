@@ -782,8 +782,10 @@ class RunSection(BaseEnv):
             if key not in ("name", "program_role", "env")
         }
         if args["build"].value == "@auto":
+            subdir = args["subdir"].value
+            program = name.value if subdir == "." else os.path.join(subdir, name.value)
             args["build"] = args["build"].change_value(
-                f"{program_role.build_name}:{os.path.join(args['subdir'].value, name.value)}"
+                f"{program_role.build_name}:{program}"
             )
 
         envs = configs.get_regex_from_candidates(
